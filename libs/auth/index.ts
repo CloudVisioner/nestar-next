@@ -43,7 +43,7 @@ const requestJwtToken = async ({
 		const result = await apolloClient.mutate({
 			mutation: LOGIN,
 			variables: { input: { memberNick: nick, memberPassword: password } },
-			fetchPolicy: 'network-only',
+			fetchPolicy: 'network-only', // Always get fresh data (don't use cache)
 		});
 
 		console.log('---------- login ----------');
@@ -185,3 +185,28 @@ const deleteUserInfo = () => {
 		memberBlocks: 0,
 	});
 };
+
+
+// User clicks Login (or Sign up)
+
+// App uses Apollo Client to send a GraphQL request to the server
+
+// Server returns an access token (JWT)
+
+// App saves the token in localStorage
+
+// App decodes the token and puts the user data into Apollo reactive state (userVar)
+
+// UI becomes “logged in” using that user state
+
+// Later, for all requests:
+
+// The saved token is read from localStorage and sent with requests
+
+// Logout:
+
+// Token is removed from localStorage
+
+// User state (userVar) is cleared
+
+// UI becomes “logged out”

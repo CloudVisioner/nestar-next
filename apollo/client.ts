@@ -1,33 +1,35 @@
-import { useMemo } from 'react';
+import { useMemo } from 'react'; // react hook, remember vals
 import { ApolloClient, ApolloLink, InMemoryCache, split, from, NormalizedCacheObject } from '@apollo/client';
-import createUploadLink from 'apollo-upload-client/public/createUploadLink.js';
-import { WebSocketLink } from '@apollo/client/link/ws';
-import { getMainDefinition } from '@apollo/client/utilities';
-import { onError } from '@apollo/client/link/error';
-import { getJwtToken } from '../libs/auth';
-import { TokenRefreshLink } from 'apollo-link-token-refresh';
-let apolloClient: ApolloClient<NormalizedCacheObject>;
+import createUploadLink from 'apollo-upload-client/public/createUploadLink.js'; // for uploading files
+import { WebSocketLink } from '@apollo/client/link/ws'; // Real time connection
+import { getMainDefinition } from '@apollo/client/utilities'; // helps to know the type of req
+import { onError } from '@apollo/client/link/error'; // catches errs from API calls
+import { getJwtToken } from '../libs/auth'; // gets the login token from storage
+import { TokenRefreshLink } from 'apollo-link-token-refresh'; // auto refresh expired tokens
+let apolloClient: ApolloClient<NormalizedCacheObject>; // Creates a variable to store the client ???
 
+// CREATE HEADERS FOR API REQUESTS //
 function getHeaders() {
-	const headers = {} as HeadersInit;
-	const token = getJwtToken();
+	const headers = {} as HeadersInit; // create empty obj
+	const token = getJwtToken();  // getToken from local storage
 	// @ts-ignore
-	if (token) headers['Authorization'] = `Bearer ${token}`;
-	return headers;
+	if (token) headers['Authorization'] = `Bearer ${token}`; // add bearer to headers if token exists
+	return headers;  // add jwt token to reqs so that backend can recognize us.
 }
 
-const tokenRefreshLink = new TokenRefreshLink({
+const tokenRefreshLink = new TokenRefreshLink({ // reshresh token when its expired in front end
 	accessTokenField: 'accessToken',
 	isTokenValidOrUndefined: () => {
-		return true;
+		return true; /// ????
 	}, // @ts-ignore
 	fetchAccessToken: () => {
 		// execute refresh token
 		return null;
-	},
+	}, 
 });
 
-function createIsomorphicLink() {
+// Every API call needs your token. This adds it automatically.//
+function createIsomorphicLink() { // * Checks if we're in browser  // pipline for server 
 	if (typeof window !== 'undefined') {
 		const authLink = new ApolloLink((operation, forward) => {
 			operation.setContext(({ headers = {} }) => ({
@@ -37,26 +39,27 @@ function createIsomorphicLink() {
 				},
 			}));
 			console.warn('requesting.. ', operation);
-			return forward(operation);
+			return forward(operation); // Adds authentication token to EVERY request
 		});
 
 		// @ts-ignore
-		const link = new createUploadLink({
+		const link = new createUploadLink({ // Create link that can upload files
 			uri: process.env.REACT_APP_API_GRAPHQL_URL,
-		});
+		}); // connection to your backend server.
 
 		/* WEBSOCKET SUBSCRIPTION LINK */
-		const wsLink = new WebSocketLink({
+		const wsLink = new WebSocketLink({ // WebSocket connection
 			uri: process.env.REACT_APP_API_WS ?? 'ws://127.0.0.1:3007',
 			options: {
-				reconnect: false,
-				timeout: 30000,
+				reconnect: false, //  Don't auto-reconnect
+				timeout: 30000, // Wait 30 seconds max
 				connectionParams: () => {
-					return { headers: getHeaders() };
-				},
+					return { headers: getHeaders() }; // Send token when connecting
+				}, // websocket messages right away appeared.
 			},
 		});
 
+		// Catches and logs errors
 		const errorLink = onError(({ graphQLErrors, networkError, response }) => {
 			if (graphQLErrors) {
 				graphQLErrors.map(({ message, locations, path, extensions }) =>
@@ -75,13 +78,19 @@ function createIsomorphicLink() {
 				return definition.kind === 'OperationDefinition' && definition.operation === 'subscription';
 			},
 			wsLink,
-			authLink.concat(link),
-		);
+			authLink.concat(link), // Subscriptions need WebSocket. Queries/mutations need HTTP.
+		); 
+// Request comes in
+//   ↓
+// Is it subscription?
+//   ↓ YES → WebSocket
+//   ↓ NO  → HTTP
 
-		return from([errorLink, tokenRefreshLink, splitLink]);
+		return from([errorLink, tokenRefreshLink, splitLink]); 
 	}
 }
 
+// Creates the Apollo Client //
 function createApolloClient() {
 	return new ApolloClient({
 		ssrMode: typeof window === 'undefined',
@@ -91,18 +100,24 @@ function createApolloClient() {
 	});
 }
 
+// When the page loads first time (in the browser)
+// → Apollo Client is created once.
+// After that
+// → the same Apollo Client is used continuously
+// (for all queries and cache reads).
 export function initializeApollo(initialState = null) {
-	const _apolloClient = apolloClient ?? createApolloClient();
-	if (initialState) _apolloClient.cache.restore(initialState);
-	if (typeof window === 'undefined') return _apolloClient;
-	if (!apolloClient) apolloClient = _apolloClient;
+	const _apolloClient = apolloClient ?? createApolloClient(); // Use existing or create new
+	if (initialState) _apolloClient.cache.restore(initialState); // If we have cached data...,   Restore it 
+	if (typeof window === 'undefined') return _apolloClient; // If on server..., Return it (don't save) ???
+	if (!apolloClient) apolloClient = _apolloClient; // If we don't have a saved client..., Save it
 
 	return _apolloClient;
 }
 
+// React hook to get Apollo client
 export function useApollo(initialState: any) {
 	return useMemo(() => initializeApollo(initialState), [initialState]);
-}
+} // React hook to use in components.
 
 /**
 import { ApolloClient, InMemoryCache, createHttpLink } from "@apollo/client";
@@ -120,3 +135,76 @@ const client = new ApolloClient({
 
 export default client;
 */
+
+
+
+
+
+// /// What this file builds
+
+// It builds one Apollo Client with:
+
+// JWT added to every request
+
+// file upload support
+
+// websocket for subscriptions
+
+// error handling
+
+// (future) token refresh
+
+// Flow when a request happens
+
+// A component runs a query / mutation.
+
+// It goes through this chain:
+
+// → error link
+// → token refresh link
+// → split logic
+
+// Split decides:
+
+// subscription → WebSocket
+
+// normal query / mutation → HTTP
+
+// Before HTTP request is sent:
+
+// → JWT is read from localStorage
+// → added to headers as Authorization
+
+// Request is sent to your GraphQL server.
+
+// Why let apolloClient at the top
+
+// It stores the single browser instance of Apollo Client.
+
+// Why this line exists
+
+// if (typeof window === 'undefined') return _apolloClient;
+
+// Because on the server:
+
+// many users share the same Node process
+
+// so the client must NOT be saved globally
+
+// → server gets a temporary client
+// → browser keeps one global client
+
+// In one picture (mental model)
+
+// Browser → one Apollo Client, reused
+
+// Server → new Apollo Client per request
+
+// Every operation passes through the link pipeline
+
+// JWT is attached automatically before sending
+
+// Important note (your code)
+
+// isTokenValidOrUndefined() always returns true,
+// so your refresh link currently does nothing.

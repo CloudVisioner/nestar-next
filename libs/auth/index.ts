@@ -107,13 +107,24 @@ const requestSignUpJwtToken = async ({
 		return { jwtToken: accessToken };
 	} catch (err: any) {
 		console.log('request token err', err.graphQLErrors);
-		switch (err.graphQLErrors[0].message) {
-			case 'Definer: login and password do not match':
-				await sweetMixinErrorAlert('Please check your password again');
-				break;
-			case 'Definer: user has been blocked!':
-				await sweetMixinErrorAlert('User has been blocked!');
-				break;
+		if (err.graphQLErrors && err.graphQLErrors.length > 0) {
+			const errorMessage = err.graphQLErrors[0].message;
+			switch (errorMessage) {
+				case 'Definer: login and password do not match':
+					await sweetMixinErrorAlert('Please check your password again');
+					break;
+				case 'Definer: user has been blocked!':
+					await sweetMixinErrorAlert('User has been blocked!');
+					break;
+				default:
+					// Show the actual error message from server
+					await sweetMixinErrorAlert(errorMessage || 'Signup failed. Please try again.');
+					break;
+			}
+		} else if (err.networkError) {
+			await sweetMixinErrorAlert('Network error. Please check your connection.');
+		} else {
+			await sweetMixinErrorAlert('Signup failed. Please try again.');
 		}
 		throw new Error('token error');
 	}
@@ -156,6 +167,7 @@ export const updateUserInfo = (jwtToken: any) => {
 export const logOut = () => {
 	deleteStorage();
 	deleteUserInfo();
+	window.location.reload();
 };
 
 const deleteStorage = () => {
@@ -185,7 +197,6 @@ const deleteUserInfo = () => {
 		memberBlocks: 0,
 	});
 };
-
 
 // User clicks Login (or Sign up)
 

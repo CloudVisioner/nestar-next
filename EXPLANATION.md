@@ -479,7 +479,7 @@ export function getJwtToken(): any {
 **Line by line:**
 1. `if (typeof window !== 'undefined')` - Check if in browser
 2. `localStorage.getItem('accessToken')` - Get token from storage
-3. `?? ''` - If null, return empty string
+3. `?? ''` - , return empty stringIf null
 
 **Why?** Token is stored in browser. Need to check if browser exists first.
 

@@ -43,10 +43,10 @@ export const getStaticProps = async ({ locale }: any) => ({
 const CommunityDetail: NextPage = ({ initialInput, ...props }: T) => {
 	const device = useDeviceDetect();
 	const router = useRouter();
-	const { query } = router;
+	const { query } = router; //
 
 	const articleId = query?.id as string;
-	const articleCategory = query?.articleCategory as string;
+	const articleCategory = query?.articleCategory as string; //
 
 	const [comment, setComment] = useState<string>('');
 	const [wordsCnt, setWordsCnt] = useState<number>(0);
@@ -110,7 +110,7 @@ const CommunityDetail: NextPage = ({ initialInput, ...props }: T) => {
 	/** LIFECYCLES **/
 	useEffect(() => {
 		if (articleId) setSearchFilter({ ...searchFilter, search: { commentRefId: articleId } });
-	}, [articleId]);
+	}, [articleId]); ///// !!!!!!!!
 
 	/** HANDLERS **/
 	const tabChangeHandler = (event: React.SyntheticEvent, value: string) => {

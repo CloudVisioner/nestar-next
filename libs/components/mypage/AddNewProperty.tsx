@@ -132,7 +132,7 @@ const AddProperty = ({ initialValues, ...props }: any) => {
 
 	const insertPropertyHandler = useCallback(async () => {
 		try {
-			const result = await createProperty({
+			const result = await createProperty({ // call mutation 
 				variables: {
 					input: insertPropertyData,
 				},
@@ -142,7 +142,7 @@ const AddProperty = ({ initialValues, ...props }: any) => {
 			await router.push({
 				pathname: '/mypage',
 				query: {
-					category: 'myProperties',
+					category: 'myProperties', // my properties section of profile
 				},
 			});
 		} catch (err: any) {

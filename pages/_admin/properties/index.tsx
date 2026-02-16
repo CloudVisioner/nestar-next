@@ -147,7 +147,7 @@ const AdminProperties: NextPage = ({ initialInquiry, ...props }: any) => {
 				},
 			});
 			menuIconCloseHandler();
-			await getAllPropertiesByAdminData({ input: propertiesInquiry });
+			await getAllPropertiesByAdminRefetch({ input: propertiesInquiry });
 		} catch (err: any) {
 			menuIconCloseHandler();
 			sweetErrorHandling(err).then();

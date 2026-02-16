@@ -122,7 +122,6 @@ const withLayoutBasic = (Component: any) => {
 						<Stack id={'top'}>
 							<Top />
 						</Stack>
-
 						<Stack
 							className={`header-basic ${authHeader && 'auth'}`}
 							style={{
@@ -136,13 +135,10 @@ const withLayoutBasic = (Component: any) => {
 								<span>{t(memoizedValues.desc)}</span>
 							</Stack>
 						</Stack>
-
 						<Stack id={'main'}>
 							<Component {...props} />
 						</Stack>
-
-						{user?._id && <Chat />}
-
+						<Chat />
 						<Stack id={'footer'}>
 							<Footer />
 						</Stack>

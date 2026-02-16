@@ -30,6 +30,35 @@ const tokenRefreshLink = new TokenRefreshLink({
 	},
 });
 
+// Custom WebSocket client
+class LoggingWebSocket {
+	private socket: WebSocket;
+
+	constructor(url: string) {
+		this.socket = new WebSocket(url);
+
+		this.socket.onopen = () => {
+			console.log('WebSocket connection!');
+		};
+
+		this.socket.onmessage = (msg) => {
+			console.log('WebSocket message:', msg.data);
+		};
+
+		this.socket.onerror = (error) => {
+			console.log('WebSocket, error:', error);
+		};
+	}
+
+	send(data: string | ArrayBuffer | SharedArrayBuffer | Blob | ArrayBufferView) {
+		this.socket.send(data);
+	}
+
+	close() {
+		this.socket.close();
+	}
+}
+
 // Every API call needs your token. This adds it automatically.//
 function createIsomorphicLink() {
 	// * Checks if we're in browser  // pipline for server
@@ -62,6 +91,7 @@ function createIsomorphicLink() {
 					return { headers: getHeaders() }; // Send token when connecting
 				}, // websocket messages right away appeared.
 			},
+			webSocketImpl: LoggingWebSocket,
 		});
 
 		// Catches and logs errors

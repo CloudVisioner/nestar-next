@@ -6,18 +6,20 @@ import { getMainDefinition } from '@apollo/client/utilities'; // helps to know t
 import { onError } from '@apollo/client/link/error'; // catches errs from API calls
 import { getJwtToken } from '../libs/auth'; // gets the login token from storage
 import { TokenRefreshLink } from 'apollo-link-token-refresh'; // auto refresh expired tokens
+import { sweetErrorAlert } from '../libs/sweetAlert';
 let apolloClient: ApolloClient<NormalizedCacheObject>; // Creates a variable to store the client ???
 
 // CREATE HEADERS FOR API REQUESTS //
 function getHeaders() {
 	const headers = {} as HeadersInit; // create empty obj
-	const token = getJwtToken();  // getToken from local storage
+	const token = getJwtToken(); // getToken from local storage
 	// @ts-ignore
 	if (token) headers['Authorization'] = `Bearer ${token}`; // add bearer to headers if token exists
-	return headers;  // add jwt token to reqs so that backend can recognize us.
+	return headers; // add jwt token to reqs so that backend can recognize us.
 }
 
-const tokenRefreshLink = new TokenRefreshLink({ // reshresh token when its expired in front end
+const tokenRefreshLink = new TokenRefreshLink({
+	// reshresh token when its expired in front end
 	accessTokenField: 'accessToken',
 	isTokenValidOrUndefined: () => {
 		return true; /// ????
@@ -25,11 +27,12 @@ const tokenRefreshLink = new TokenRefreshLink({ // reshresh token when its expir
 	fetchAccessToken: () => {
 		// execute refresh token
 		return null;
-	}, 
+	},
 });
 
 // Every API call needs your token. This adds it automatically.//
-function createIsomorphicLink() { // * Checks if we're in browser  // pipline for server 
+function createIsomorphicLink() {
+	// * Checks if we're in browser  // pipline for server
 	if (typeof window !== 'undefined') {
 		const authLink = new ApolloLink((operation, forward) => {
 			operation.setContext(({ headers = {} }) => ({
@@ -43,12 +46,14 @@ function createIsomorphicLink() { // * Checks if we're in browser  // pipline fo
 		});
 
 		// @ts-ignore
-		const link = new createUploadLink({ // Create link that can upload files
+		const link = new createUploadLink({
+			// Create link that can upload files
 			uri: process.env.REACT_APP_API_GRAPHQL_URL,
 		}); // connection to your backend server.
 
 		/* WEBSOCKET SUBSCRIPTION LINK */
-		const wsLink = new WebSocketLink({ // WebSocket connection
+		const wsLink = new WebSocketLink({
+			// WebSocket connection
 			uri: process.env.REACT_APP_API_WS ?? 'ws://127.0.0.1:3007',
 			options: {
 				reconnect: false, //  Don't auto-reconnect
@@ -62,9 +67,10 @@ function createIsomorphicLink() { // * Checks if we're in browser  // pipline fo
 		// Catches and logs errors
 		const errorLink = onError(({ graphQLErrors, networkError, response }) => {
 			if (graphQLErrors) {
-				graphQLErrors.map(({ message, locations, path, extensions }) =>
-					console.log(`[GraphQL error]: Message: ${message}, Location: ${locations}, Path: ${path}`),
-				);
+				graphQLErrors.map(({ message, locations, path, extensions }) => {
+					console.log(`[GraphQL error]: Message: ${message}, Location: ${locations}, Path: ${path}`);
+					if (!message.includes('input')) sweetErrorAlert(message);
+				});
 			}
 			if (networkError) console.log(`[Network error]: ${networkError}`);
 			// @ts-ignore
@@ -79,14 +85,14 @@ function createIsomorphicLink() { // * Checks if we're in browser  // pipline fo
 			},
 			wsLink,
 			authLink.concat(link), // Subscriptions need WebSocket. Queries/mutations need HTTP.
-		); 
-// Request comes in
-//   ↓
-// Is it subscription?
-//   ↓ YES → WebSocket
-//   ↓ NO  → HTTP
+		);
+		// Request comes in
+		//   ↓
+		// Is it subscription?
+		//   ↓ YES → WebSocket
+		//   ↓ NO  → HTTP
 
-		return from([errorLink, tokenRefreshLink, splitLink]); 
+		return from([errorLink, tokenRefreshLink, splitLink]);
 	}
 }
 
@@ -107,7 +113,7 @@ function createApolloClient() {
 // (for all queries and cache reads).
 export function initializeApollo(initialState = null) {
 	const _apolloClient = apolloClient ?? createApolloClient(); // Use existing or create new
-	if (initialState) _apolloClient.cache.restore(initialState); // If we have cached data...,   Restore it 
+	if (initialState) _apolloClient.cache.restore(initialState); // If we have cached data...,   Restore it
 	if (typeof window === 'undefined') return _apolloClient; // If on server..., Return it (don't save) ???
 	if (!apolloClient) apolloClient = _apolloClient; // If we don't have a saved client..., Save it
 
@@ -135,10 +141,6 @@ const client = new ApolloClient({
 
 export default client;
 */
-
-
-
-
 
 // /// What this file builds
 

@@ -72,10 +72,11 @@ export const signUp = async (nick: string, password: string, phone: string, type
 			updateStorage({ jwtToken });
 			updateUserInfo(jwtToken);
 		}
-	} catch (err) {
-		console.warn('login err', err);
+	} catch (err: any) {
+		console.warn('signup err', err);
 		logOut();
-		throw new Error('Login Err');
+		// Re-throw the error so component can catch it
+		throw err;
 	}
 };
 
@@ -107,26 +108,20 @@ const requestSignUpJwtToken = async ({
 		return { jwtToken: accessToken };
 	} catch (err: any) {
 		console.log('request token err', err.graphQLErrors);
+		let errorMessage = 'Signup failed. Please try again.';
+		
 		if (err.graphQLErrors && err.graphQLErrors.length > 0) {
-			const errorMessage = err.graphQLErrors[0].message;
-			switch (errorMessage) {
-				case 'Definer: login and password do not match':
-					await sweetMixinErrorAlert('Please check your password again');
-					break;
-				case 'Definer: user has been blocked!':
-					await sweetMixinErrorAlert('User has been blocked!');
-					break;
-				default:
-					// Show the actual error message from server
-					await sweetMixinErrorAlert(errorMessage || 'Signup failed. Please try again.');
-					break;
-			}
+			errorMessage = err.graphQLErrors[0].message;
+			// Show error alert
+			await sweetMixinErrorAlert(errorMessage);
 		} else if (err.networkError) {
-			await sweetMixinErrorAlert('Network error. Please check your connection.');
+			errorMessage = 'Network error. Please check your connection.';
+			await sweetMixinErrorAlert(errorMessage);
 		} else {
-			await sweetMixinErrorAlert('Signup failed. Please try again.');
+			await sweetMixinErrorAlert(errorMessage);
 		}
-		throw new Error('token error');
+		// Throw error with the actual message so component can catch it
+		throw new Error(errorMessage);
 	}
 };
 

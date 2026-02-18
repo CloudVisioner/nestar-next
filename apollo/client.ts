@@ -7,6 +7,7 @@ import { onError } from '@apollo/client/link/error'; // catches errs from API ca
 import { getJwtToken } from '../libs/auth'; // gets the login token from storage
 import { TokenRefreshLink } from 'apollo-link-token-refresh'; // auto refresh expired tokens
 import { sweetErrorAlert } from '../libs/sweetAlert';
+import { socketVar } from './store';
 let apolloClient: ApolloClient<NormalizedCacheObject>; // Creates a variable to store the client ???
 
 // CREATE HEADERS FOR API REQUESTS //
@@ -35,7 +36,8 @@ class LoggingWebSocket {
 	private socket: WebSocket;
 
 	constructor(url: string) {
-		this.socket = new WebSocket(url);
+		this.socket = new WebSocket(`${url}?token=${getJwtToken()}`);
+		socketVar(this.socket);
 
 		this.socket.onopen = () => {
 			console.log('WebSocket connection!');
